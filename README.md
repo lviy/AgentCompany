@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AgentCompany (Local Codex Multi-Agent Framework)
 
 A local orchestration framework that runs `manager -> coder -> reviewer` loops via Codex CLI and shows live process logs in a web UI.
@@ -72,3 +73,7 @@ curl -X POST http://127.0.0.1:8765/api/tasks \
   - `/home/lviy/daily/skills/team-manager/references/learning-log.md`
   - `/home/lviy/daily/skills/team-coder/references/learning-log.md`
   - `/home/lviy/daily/skills/team-reviewer/references/learning-log.md`
+=======
+# AgentCompany
+You are the boss of company!
+>>>>>>> origin/main
