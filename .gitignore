@@ -4,3 +4,4 @@ runtime/*.log
 runtime/*.json
 runtime/*.tmp
 .DS_Store
+.env

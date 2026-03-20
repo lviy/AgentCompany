@@ -4,10 +4,13 @@ const els = {
   maxRounds: document.getElementById('maxRounds'),
   baseBranch: document.getElementById('baseBranch'),
   startBtn: document.getElementById('startBtn'),
+  runIssueBotBtn: document.getElementById('runIssueBotBtn'),
   status: document.getElementById('status'),
   taskMeta: document.getElementById('taskMeta'),
   managerSummary: document.getElementById('managerSummary'),
   logs: document.getElementById('logs'),
+  issueBotStatus: document.getElementById('issueBotStatus'),
+  issueBotResult: document.getElementById('issueBotResult'),
 };
 
 let currentTaskId = null;
@@ -70,6 +73,59 @@ function stopPolling() {
   }
 }
 
+function renderIssueBotStatus(status) {
+  if (!status || !status.configured) {
+    const missing = (status && status.missing_env && status.missing_env.length)
+      ? status.missing_env.join(', ')
+      : 'missing configuration';
+    els.issueBotStatus.textContent = `Not configured: ${missing}`;
+    return;
+  }
+
+  const runState = status.running ? 'running' : 'idle';
+  const scheduler = status.scheduler_enabled ? `enabled (${status.interval_seconds}s)` : 'disabled';
+  const lastRun = status.last_run_finished_at || 'never';
+  const lastError = status.last_error ? ` | last_error=${status.last_error}` : '';
+  els.issueBotStatus.textContent = `configured | run_state=${runState} | scheduler=${scheduler} | last_run=${lastRun}${lastError}`;
+
+  if (status.last_result) {
+    const r = status.last_result;
+    els.issueBotResult.textContent = `last_result: scanned=${r.scanned_issues}, selected=${r.selected_issues}, opened_prs=${(r.opened_prs || []).length}, skipped=${(r.skipped || []).length}, errors=${(r.errors || []).length}`;
+  } else {
+    els.issueBotResult.textContent = 'last_result: (none)';
+  }
+}
+
+async function refreshIssueBotStatus() {
+  try {
+    const resp = await fetch('/api/issue-bot/status');
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const status = await resp.json();
+    renderIssueBotStatus(status);
+  } catch (err) {
+    els.issueBotStatus.textContent = `Issue bot status fetch failed: ${err.message}`;
+  }
+}
+
+async function runIssueBotOnce() {
+  els.runIssueBotBtn.disabled = true;
+  try {
+    const resp = await fetch('/api/issue-bot/run-once', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error(data.message || data.error || `HTTP ${resp.status}`);
+    }
+    els.issueBotResult.textContent = `Issue bot triggered: ${data.message}`;
+    renderIssueBotStatus(data.issue_bot);
+  } catch (err) {
+    els.issueBotResult.textContent = `Issue bot trigger failed: ${err.message}`;
+  } finally {
+    els.runIssueBotBtn.disabled = false;
+  }
+}
+
 async function createTask() {
   const prompt = els.prompt.value.trim();
   const repoPath = els.repoPath.value.trim();
@@ -117,3 +173,6 @@ async function createTask() {
 }
 
 els.startBtn.addEventListener('click', createTask);
+els.runIssueBotBtn.addEventListener('click', runIssueBotOnce);
+refreshIssueBotStatus();
+setInterval(refreshIssueBotStatus, 5000);

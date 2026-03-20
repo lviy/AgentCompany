@@ -70,6 +70,9 @@
       font-weight: 600;
     }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: linear-gradient(130deg, #2456b3 0%, #3d7ef0 100%);
+    }
     .meta {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -140,6 +143,11 @@
 
       <button id="startBtn">Start Task</button>
       <div id="status" class="status">Idle</div>
+
+      <h2 style="margin-top:14px;">Issue Bot</h2>
+      <div id="issueBotStatus" class="small">Loading issue bot status...</div>
+      <button id="runIssueBotBtn" class="secondary">Run Issue Bot Once</button>
+      <div id="issueBotResult" class="small"></div>
     </section>
 
     <section class="pane">

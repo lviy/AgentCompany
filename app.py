@@ -13,6 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from issue_bot import IssueBotService
+
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -50,6 +52,7 @@ def utc_now() -> str:
 
 TASKS: Dict[str, TaskState] = {}
 TASKS_LOCK = threading.Lock()
+ISSUE_BOT_SERVICE = IssueBotService.from_env()
 
 
 def sanitize_line(text: str, max_len: int = MAX_LOG_CHARS) -> str:
@@ -413,6 +416,10 @@ class AgentCompanyHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "time": utc_now()})
             return
 
+        if self.path == "/api/issue-bot/status":
+            self._send_json(200, ISSUE_BOT_SERVICE.status_snapshot())
+            return
+
         if self.path == "/api/tasks":
             with TASKS_LOCK:
                 tasks = [
@@ -458,6 +465,22 @@ class AgentCompanyHandler(BaseHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:
+        if self.path == "/api/issue-bot/run-once":
+            started, message = ISSUE_BOT_SERVICE.trigger_once_async("manual")
+            snapshot = ISSUE_BOT_SERVICE.status_snapshot()
+            status_code = 202 if started else 409
+            if not snapshot.get("configured", False):
+                status_code = 400
+            self._send_json(
+                status_code,
+                {
+                    "started": started,
+                    "message": message,
+                    "issue_bot": snapshot,
+                },
+            )
+            return
+
         if self.path != "/api/tasks":
             self.send_error(HTTPStatus.NOT_FOUND)
             return
@@ -511,7 +534,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="AgentCompany local multi-agent orchestrator")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--enable-issue-bot-scheduler", action="store_true")
+    parser.add_argument("--issue-bot-interval-seconds", type=int, default=0)
     args = parser.parse_args()
+
+    if args.issue_bot_interval_seconds > 0:
+        ISSUE_BOT_SERVICE.set_interval(args.issue_bot_interval_seconds)
+
+    if args.enable_issue_bot_scheduler:
+        started, message = ISSUE_BOT_SERVICE.start_scheduler()
+        print(f"Issue bot scheduler: {message} (started={started})")
+    else:
+        print("Issue bot scheduler: disabled")
 
     server = ThreadingHTTPServer((args.host, args.port), AgentCompanyHandler)
     print(f"AgentCompany server running at http://{args.host}:{args.port}")
@@ -520,6 +554,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        ISSUE_BOT_SERVICE.stop()
         server.server_close()
 
 
