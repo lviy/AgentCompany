@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentCompany</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --line: #d8e0ef;
+      --text: #1f2a3d;
+      --muted: #5f6f8a;
+      --accent: #0a7a5b;
+      --accent-2: #004d40;
+      --warn: #b54708;
+      --err: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 12% 20%, #e1f7ef 0%, var(--bg) 48%), var(--bg);
+    }
+    .wrap {
+      width: min(1200px, 94vw);
+      margin: 24px auto;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 360px 1fr;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(10, 20, 40, 0.06);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      color: var(--accent-2);
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    input, textarea, button {
+      width: 100%;
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      background: #fff;
+    }
+    textarea { min-height: 180px; resize: vertical; }
+    button {
+      cursor: pointer;
+      margin-top: 10px;
+      background: linear-gradient(130deg, var(--accent) 0%, #0f9f78 100%);
+      color: #fff;
+      border: 0;
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .status {
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #eef4ff;
+      color: #1d4ed8;
+      margin-top: 8px;
+    }
+    .status.completed { background: #e7f8f1; color: #067647; }
+    .status.failed { background: #fef0f0; color: var(--err); }
+    .status.running { background: #fff4e5; color: var(--warn); }
+    .pane {
+      display: grid;
+      gap: 12px;
+      grid-template-rows: auto auto 1fr;
+      min-height: 76vh;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      background: #0f172a;
+      color: #d9e2f2;
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 420px;
+      max-height: 70vh;
+      overflow: auto;
+    }
+    .small { font-size: 12px; color: var(--muted); }
+    @media (max-width: 960px) {
+      .wrap { grid-template-columns: 1fr; }
+      .pane { min-height: auto; }
+      pre { min-height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>AgentCompany</h1>
+      <div class="small">Manager -> Coder -> Reviewer 协同编排</div>
+
+      <label for="repoPath">Repository Path</label>
+      <input id="repoPath" value="~/sglang" />
+
+      <label for="prompt">Task Prompt</label>
+      <textarea id="prompt" placeholder="Describe the bug or coding task..."></textarea>
+
+      <div class="meta">
+        <div>
+          <label for="maxRounds">Max Rounds</label>
+          <input id="maxRounds" type="number" min="1" max="8" value="3" />
+        </div>
+        <div>
+          <label for="baseBranch">Base Branch</label>
+          <input id="baseBranch" value="main" />
+        </div>
+      </div>
+
+      <button id="startBtn">Start Task</button>
+      <div id="status" class="status">Idle</div>
+    </section>
+
+    <section class="pane">
+      <div class="card">
+        <h2>Current Task</h2>
+        <div id="taskMeta" class="small">No task running</div>
+      </div>
+      <div class="card">
+        <h2>Manager Summary</h2>
+        <div id="managerSummary" class="small">(empty)</div>
+      </div>
+      <div class="card">
+        <h2>Live Events</h2>
+        <pre id="logs"></pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
